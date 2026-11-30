@@ -2,10 +2,13 @@ using System.Collections;
 using UnityEngine;
 using TMPro;
 using UnityEngine.SceneManagement;
-using System;
 
 public class MetaNivel : MonoBehaviour
 {
+    [Header("Progreso del Nivel")]
+    [Tooltip("Pon 1 para Nivel1, 2 para Nivel2, etc. (Pon 0 si es el Tutorial para que no afecte)")]
+    [SerializeField] private int numeroNivelActual = 1;
+
     [Header("Sistema de minerales")]
     [SerializeField] private GestorMinerales gestorMinerales;
     [SerializeField] private TMP_Text textoAviso;
@@ -16,7 +19,7 @@ public class MetaNivel : MonoBehaviour
 
     private void Start()
     {
-        if(panelVictoria != null) panelVictoria.SetActive(false);
+        if (panelVictoria != null) panelVictoria.SetActive(false);
         
         Time.timeScale = 1f;
 
@@ -42,10 +45,9 @@ public class MetaNivel : MonoBehaviour
 
             if (textoAviso != null)
             {
-                if (restantes == 1)
-                    textoAviso.text = "Te falta 1 mineral";
-                else
-                    textoAviso.text = $"Te faltan {restantes} minerales";
+                textoAviso.text = restantes == 1 
+                    ? "Te falta 1 mineral" 
+                    : $"Te faltan {restantes} minerales";
 
                 textoAviso.gameObject.SetActive(true);
 
@@ -60,6 +62,7 @@ public class MetaNivel : MonoBehaviour
 
         // Victoria
         nivelCompletado = true;
+        DesbloquearSiguienteNivel();
 
         if (textoAviso != null)
             textoAviso.gameObject.SetActive(false);
@@ -70,9 +73,25 @@ public class MetaNivel : MonoBehaviour
         PanelFin();
     }
 
+    private void DesbloquearSiguienteNivel()
+    {
+        // Si es un nivel numerado (> 0), desbloqueamos el siguiente
+        if (numeroNivelActual > 0)
+        {
+            int nivelDesbloqueadoActual = PlayerPrefs.GetInt("NivelDesbloqueado", 1);
+            int siguienteNivel = numeroNivelActual + 1;
+
+            if (siguienteNivel > nivelDesbloqueadoActual)
+            {
+                PlayerPrefs.SetInt("NivelDesbloqueado", siguienteNivel);
+                PlayerPrefs.Save();
+            }
+        }
+    }
+
     private void PanelFin()
     {
-        if(panelVictoria != null) panelVictoria.SetActive(true);
+        if (panelVictoria != null) panelVictoria.SetActive(true);
     }
 
     private IEnumerator OcultarAviso()
@@ -84,20 +103,22 @@ public class MetaNivel : MonoBehaviour
 
         avisoActual = null;
     }
-    public void CargarSiguienteNivel(){
-    Time.timeScale = 1f;
 
-    int escenaActual = SceneManager.GetActiveScene().buildIndex;
-    int siguienteEscena = escenaActual + 1;
+    public void CargarSiguienteNivel()
+    {
+        Time.timeScale = 1f;
 
-    if (siguienteEscena < SceneManager.sceneCountInBuildSettings)
-    {
-        CheckpointRespawn.CancelarRespawn();
-        SceneManager.LoadScene(siguienteEscena);
+        int escenaActual = SceneManager.GetActiveScene().buildIndex;
+        int siguienteEscena = escenaActual + 1;
+
+        if (siguienteEscena < SceneManager.sceneCountInBuildSettings)
+        {
+            CheckpointRespawn.CancelarRespawn();
+            SceneManager.LoadScene(siguienteEscena);
+        }
+        else
+        {
+            Debug.LogWarning("No hay un siguiente nivel configurado.");
+        }
     }
-    else
-    {
-        Debug.LogWarning("No hay un siguiente nivel configurado.");
-    }
-}
 }

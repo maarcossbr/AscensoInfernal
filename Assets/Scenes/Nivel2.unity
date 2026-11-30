@@ -582,8 +582,8 @@ MonoBehaviour:
   alturaSobreCamara: 2
   margenHorizontal: 0.5
   distanciaMinimaJugador: 2
-  limiteXIzquierdo: -11
-  limiteXDerecho: 11
+  limiteXIzquierdo: -15
+  limiteXDerecho: 15
 --- !u!1001 &115237076
 PrefabInstance:
   m_ObjectHideFlags: 0

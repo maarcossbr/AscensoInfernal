@@ -10640,6 +10640,10 @@ PrefabInstance:
       propertyPath: baseSpeed
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6758660701225229828, guid: 5fde3f68dfa3db843aafc495fadc7d6a, type: 3}
+      propertyPath: acceleration
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

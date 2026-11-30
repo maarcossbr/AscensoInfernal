@@ -1,38 +1,70 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI; // Necesario para controlar los componentes Button
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem; // Necesario para detectar el botón Este del mando y Escape
 
 public class MainMenu : MonoBehaviour
 {
     [Header("Paneles UI")]
+    [SerializeField] private GameObject panelPrincipal;
     [SerializeField] private GameObject panelControles;
     [SerializeField] private GameObject panelSeleccionNiveles;
 
+    [Header("Navegación con Mando (Primer botón de cada vista)")]
+    [SerializeField] private GameObject primerBotonMenuPrincipal; // Ej: Button_Inicio
+    [SerializeField] private GameObject primerBotonNiveles;       // Ej: Button_Nivel1
+    [SerializeField] private GameObject primerBotonControles;     // Ej: Button_Tutorial o Button_CerrarControles
+
     [Header("Configuración de Niveles")]
-    [Tooltip("Arrastra aquí los botones de Nivel 1, Nivel 2, etc. en orden")]
     [SerializeField] private Button[] botonesNiveles;
     [SerializeField] private string escenaTutorial = "Tutorial_Level01";
 
     void Start()
     {
-        // Aseguramos que los paneles secundarios empiecen cerrados
+        if (panelPrincipal != null) panelPrincipal.SetActive(true);
         if (panelControles != null) panelControles.SetActive(false);
         if (panelSeleccionNiveles != null) panelSeleccionNiveles.SetActive(false);
 
         ActualizarBotonesNiveles();
+        SeleccionarObjetoUI(primerBotonMenuPrincipal);
     }
 
-    // Actualiza qué botones se pueden pulsar según lo guardado en PlayerPrefs
+    void Update()
+    {
+        // Detectar botón Este del mando (B en Xbox / Círculo en PS) o Escape en teclado
+        bool pulsarAtrasMando = Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame;
+        bool pulsarAtrasTeclado = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+
+        if (pulsarAtrasMando || pulsarAtrasTeclado)
+        {
+            if (panelSeleccionNiveles != null && panelSeleccionNiveles.activeSelf)
+            {
+                CerrarSeleccionNiveles();
+            }
+            else if (panelControles != null && panelControles.activeSelf)
+            {
+                CerrarControles();
+            }
+        }
+    }
+
+    private void SeleccionarObjetoUI(GameObject boton)
+    {
+        if (EventSystem.current == null || boton == null) return;
+
+        EventSystem.current.SetSelectedGameObject(null);
+        EventSystem.current.SetSelectedGameObject(boton);
+    }
+
     public void ActualizarBotonesNiveles()
     {
-        // Por defecto, el nivel 1 siempre está desbloqueado
         int nivelDesbloqueado = PlayerPrefs.GetInt("NivelDesbloqueado", 1);
 
         for (int i = 0; i < botonesNiveles.Length; i++)
         {
             if (botonesNiveles[i] != null)
             {
-                // i + 1 corresponde al número de nivel (ej: índice 0 es Nivel 1)
                 botonesNiveles[i].interactable = (i + 1) <= nivelDesbloqueado;
             }
         }
@@ -43,42 +75,46 @@ public class MainMenu : MonoBehaviour
     public void AbrirSeleccionNiveles()
     {
         ActualizarBotonesNiveles();
+        if (panelPrincipal != null) panelPrincipal.SetActive(false);
         if (panelSeleccionNiveles != null) panelSeleccionNiveles.SetActive(true);
+        SeleccionarObjetoUI(primerBotonNiveles);
     }
 
     public void CerrarSeleccionNiveles()
     {
         if (panelSeleccionNiveles != null) panelSeleccionNiveles.SetActive(false);
+        if (panelPrincipal != null) panelPrincipal.SetActive(true);
+        SeleccionarObjetoUI(primerBotonMenuPrincipal);
     }
 
     public void AbrirControles()
     {
+        if (panelPrincipal != null) panelPrincipal.SetActive(false);
         if (panelControles != null) panelControles.SetActive(true);
+        SeleccionarObjetoUI(primerBotonControles);
     }
 
     public void CerrarControles()
     {
         if (panelControles != null) panelControles.SetActive(false);
+        if (panelPrincipal != null) panelPrincipal.SetActive(true);
+        SeleccionarObjetoUI(primerBotonMenuPrincipal);
     }
 
     // --- CARGA DE ESCENAS ---
 
-    // Llama a esta función desde cada botón de nivel pasando el nombre exacto de su escena
     public void CargarNivelPorNombre(string nombreEscena)
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene(nombreEscena);
     }
 
-    // Llama a esta función desde el botón dentro de Panel_Controles
     public void JugarTutorial()
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene(escenaTutorial);
     }
 
-    // --- UTILIDAD PARA PRUEBAS ---
-    // Puedes asignarlo a un botón pequeño de "Reset Progreso" si quieres testear desde cero
     public void ReiniciarProgreso()
     {
         PlayerPrefs.DeleteKey("NivelDesbloqueado");

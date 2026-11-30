@@ -63,58 +63,53 @@ public class GestorEventosDinamicos : MonoBehaviour
         }
     };
 
-    private int indiceOleadaActiva = -1;
 
-    // Registra si cada zona ya ha provocado un temblor.
-    private bool[] tembloresRealizados;
-
-    private void Awake()
-    {
-        // Inicializar el registro segun el numero de zonas.
-        tembloresRealizados = new bool[oleadas.Length];
-    }
+    private int indiceOleadaEnCurso = -1;
+    private int ultimaOleadaCompletada = -1;
 
     private void Update()
     {
         if (jugador == null || generador == null)
             return;
 
-        int nuevoIndice = ObtenerIndiceOleadaCorrespondiente(
-            jugador.position.y
-        );
-
-        // El jugador sigue en la misma zona.
-        if (nuevoIndice == indiceOleadaActiva)
+        // Esperar a que termine la oleada actual.
+        if (indiceOleadaEnCurso != -1)
         {
-            // Si la lluvia se detuvo inesperadamente, la recuperamos.
-            if (nuevoIndice != -1 && !generador.OleadaEnCurso)
+            if (generador.OleadaEnCurso)
+                return;
+
+            if (generador.OleadaCompletada)
             {
-                IniciarLluvia(nuevoIndice);
+                ultimaOleadaCompletada = indiceOleadaEnCurso;
+
+                Debug.Log(
+                    "GestorEventosDinamicos: Oleada "
+                    + (indiceOleadaEnCurso + 1)
+                    + " completada."
+                );
             }
 
+            indiceOleadaEnCurso = -1;
             return;
         }
 
-        // Hemos cambiado de zona.
-        generador.DetenerOleada();
+        // Buscar la zona alcanzada por el jugador.
+        int indice = -1;
 
-        indiceOleadaActiva = nuevoIndice;
+        for (int i = 0; i < oleadas.Length; i++)
+        {
+            if (jugador.position.y >= oleadas[i].alturaActivacion)
+                indice = i;
+        }
 
-        // Todavia no se ha alcanzado la primera zona.
-        if (indiceOleadaActiva == -1)
-            return;
-
-        IniciarLluvia(indiceOleadaActiva);
-    }
-
-    private void IniciarLluvia(int indice)
-    {
-        if (indice < 0 || indice >= oleadas.Length)
+        // No repetir oleadas ya completadas.
+        if (indice == -1 || indice <= ultimaOleadaCompletada)
             return;
 
         ConfiguracionOleada configuracion = oleadas[indice];
 
-        bool iniciada = generador.IniciarLluvia(
+        bool iniciada = generador.IniciarOleada(
+            configuracion.cantidadMeteoritos,
             retrasoMeteoritos,
             configuracion.intervalo,
             configuracion.velocidad,
@@ -122,65 +117,22 @@ public class GestorEventosDinamicos : MonoBehaviour
         );
 
         if (!iniciada)
-        {
-            indiceOleadaActiva = -1;
             return;
-        }
 
-        // El temblor solo se produce la primera vez
-        // que se activa cada zona.
-        if (!tembloresRealizados[indice])
+        indiceOleadaEnCurso = indice;
+
+        // Activar el terremoto antes de la lluvia.
+        if (camara != null)
         {
-            if (camara != null)
-            {
-                camara.IniciarSacudida(
-                    intensidadSacudida,
-                    duracionSacudida
-                );
-
-                tembloresRealizados[indice] = true;
-            }
-            else
-            {
-                Debug.LogWarning(
-                    "GestorEventosDinamicos: No se ha asignado la camara.",
-                    this
-                );
-            }
+            camara.IniciarSacudida(
+                intensidadSacudida,
+                duracionSacudida
+            );
         }
 
         Debug.Log(
-            "GestorEventosDinamicos: Zona de lluvia "
-            + (indice + 1) + " activada."
+            "GestorEventosDinamicos: Oleada "
+            + (indice + 1) + " iniciada."
         );
-    }
-
-    private int ObtenerIndiceOleadaCorrespondiente(
-        float alturaJugador)
-    {
-        if (oleadas == null || oleadas.Length == 0)
-            return -1;
-
-        int indiceSeleccionado = -1;
-        float mayorAlturaAlcanzada = float.NegativeInfinity;
-
-        for (int i = 0; i < oleadas.Length; i++)
-        {
-            ConfiguracionOleada configuracion = oleadas[i];
-
-            if (configuracion == null)
-                continue;
-
-            float altura = configuracion.alturaActivacion;
-
-            if (alturaJugador >= altura &&
-                altura >= mayorAlturaAlcanzada)
-            {
-                mayorAlturaAlcanzada = altura;
-                indiceSeleccionado = i;
-            }
-        }
-
-        return indiceSeleccionado;
     }
 }

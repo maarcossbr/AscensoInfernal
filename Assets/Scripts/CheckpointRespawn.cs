@@ -17,6 +17,7 @@ public class CheckpointRespawn : MonoBehaviour
     private static float velocidadLavaGuardada;
     private static string[] mineralesGuardados = System.Array.Empty<string>();
     private static bool dobleSaltoGuardado;
+    private static bool dashGuardado;
 
     [RuntimeInitializeOnLoadMethod(
         RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -30,6 +31,7 @@ public class CheckpointRespawn : MonoBehaviour
         velocidadLavaGuardada = 0f;
         mineralesGuardados = System.Array.Empty<string>();
         dobleSaltoGuardado = false;
+        dashGuardado = false;
     }
 
 
@@ -48,8 +50,9 @@ public class CheckpointRespawn : MonoBehaviour
             : System.Array.Empty<string>();
         
         PlayerCheckpoint checkpoint = FindFirstObjectByType<PlayerCheckpoint>();
-        dobleSaltoGuardado = checkpoint != null && checkpoint.HasCheckpoint
-         && checkpoint.DobleSaltoEnCheckpoint;
+        dobleSaltoGuardado = checkpoint != null && checkpoint.HasCheckpoint && checkpoint.DobleSaltoEnCheckpoint;
+
+        dashGuardado = checkpoint != null && checkpoint.HasCheckpoint && checkpoint.DashEnCheckpoint;
 
         respawnPendiente = true;
     }
@@ -99,6 +102,8 @@ public class CheckpointRespawn : MonoBehaviour
         if (dobleSaltoGuardado)
             GetComponent<PlayerMovement>().DesbloquearDobleSalto();
         
+        if (dashGuardado)
+            GetComponent<PlayerMovement>().DesbloquearDash();        
 
         GestorMinerales gestor = FindFirstObjectByType<GestorMinerales>();
 
@@ -139,5 +144,8 @@ public class CheckpointRespawn : MonoBehaviour
     }
     public static bool DobleSaltoGuardado(){
          return SceneManager.GetActiveScene().name == escenaGuardada && dobleSaltoGuardado;
+    }
+    public static bool DashGuardado(){
+        return SceneManager.GetActiveScene().name == escenaGuardada && dashGuardado;
     }
 }

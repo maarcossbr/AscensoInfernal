@@ -19,6 +19,7 @@ public class PlayerCheckpoint : MonoBehaviour
     public bool HasLavaState { get; private set; }
     public string[] MineralesEnCheckpoint { get; private set; }
     public bool DobleSaltoEnCheckpoint { get; private set; }
+    public bool DashEnCheckpoint { get; private set; }
 
     public void ActivateCheckpoint(Vector3 position)
     {
@@ -32,6 +33,7 @@ public class PlayerCheckpoint : MonoBehaviour
         HasCheckpoint = true;
         MineralesEnCheckpoint = MineralCheckpointId.ObtenerRecogidos();
         DobleSaltoEnCheckpoint = GetComponent<PlayerMovement>().TieneDobleSalto;
+        DashEnCheckpoint = GetComponent<PlayerMovement>().TieneDash;
         HasLavaState = false;
 
         if (lava != null)

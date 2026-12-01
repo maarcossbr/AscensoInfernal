@@ -656,6 +656,10 @@ public class PlayerMovement : MonoBehaviour
         maxJumps = 2;
         airJumpsRemaining = maxJumps - 1;
     }
+    public bool TieneDash => dashSpeed > 0f;
+    public void DesbloquearDash(){
+        dashSpeed = 10f;
+    }
     public void BloquearSaltoTemporal(float duracion = 3f)
     {
         if (tiempoSaltoBloqueado != null)

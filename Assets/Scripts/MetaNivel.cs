@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using TMPro;
 using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
 
 public class MetaNivel : MonoBehaviour
 {
@@ -13,6 +14,10 @@ public class MetaNivel : MonoBehaviour
     [SerializeField] private GestorMinerales gestorMinerales;
     [SerializeField] private TMP_Text textoAviso;
     [SerializeField] private GameObject panelVictoria;
+
+    [Header("Navegación con Mando")]
+    [Tooltip("Primer botón que quedará seleccionado al abrir Panel_Victoria (ej: Siguiente Nivel)")]
+    [SerializeField] private GameObject primerBotonVictoria;
 
     private bool nivelCompletado = false;
     private Coroutine avisoActual;
@@ -38,7 +43,6 @@ public class MetaNivel : MonoBehaviour
             return;
         }
 
-        // Si faltan minerales, mostrar cuántos faltan
         if (!gestorMinerales.TieneTodos)
         {
             int restantes = gestorMinerales.MineralesRestantes;
@@ -67,15 +71,12 @@ public class MetaNivel : MonoBehaviour
         if (textoAviso != null)
             textoAviso.gameObject.SetActive(false);
 
-        Debug.Log("¡VICTORIA! Has completado el nivel.");
-
         Time.timeScale = 0f;
         PanelFin();
     }
 
     private void DesbloquearSiguienteNivel()
     {
-        // Si es un nivel numerado (> 0), desbloqueamos el siguiente
         if (numeroNivelActual > 0)
         {
             int nivelDesbloqueadoActual = PlayerPrefs.GetInt("NivelDesbloqueado", 1);
@@ -91,7 +92,17 @@ public class MetaNivel : MonoBehaviour
 
     private void PanelFin()
     {
-        if (panelVictoria != null) panelVictoria.SetActive(true);
+        if (panelVictoria != null)
+        {
+            panelVictoria.SetActive(true);
+
+            // Asignar foco al primer botón del panel de victoria
+            if (EventSystem.current != null && primerBotonVictoria != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+                EventSystem.current.SetSelectedGameObject(primerBotonVictoria);
+            }
+        }
     }
 
     private IEnumerator OcultarAviso()
@@ -120,5 +131,19 @@ public class MetaNivel : MonoBehaviour
         {
             Debug.LogWarning("No hay un siguiente nivel configurado.");
         }
+    }
+
+    public void ReiniciarNivel()
+    {
+        Time.timeScale = 1f;
+        CheckpointRespawn.CancelarRespawn();
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    public void VolverAlMenu()
+    {
+        Time.timeScale = 1f;
+        CheckpointRespawn.CancelarRespawn();
+        SceneManager.LoadScene("Menu_Inicio");
     }
 }

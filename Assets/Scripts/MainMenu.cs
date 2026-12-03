@@ -2,10 +2,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem; // Necesario para detectar el botón Este del mando y Escape
+using UnityEngine.InputSystem;
 
 public class MainMenu : MonoBehaviour
 {
+    private static bool trucoSesionActivo = false;
+
     [Header("Paneles UI")]
     [SerializeField] private GameObject panelPrincipal;
     [SerializeField] private GameObject panelControles;
@@ -26,13 +28,29 @@ public class MainMenu : MonoBehaviour
         if (panelControles != null) panelControles.SetActive(false);
         if (panelSeleccionNiveles != null) panelSeleccionNiveles.SetActive(false);
 
+        trucoSesionActivo = false;
+
         ActualizarBotonesNiveles();
         SeleccionarObjetoUI(primerBotonMenuPrincipal);
     }
 
     void Update()
     {
-        // Detectar botón Este del mando (B en Xbox / Círculo en PS) o Escape en teclado
+        // --- CHEAT TEMPORAL EN SELECCIÓN DE NIVELES ---
+        // Mantener LT + RT + D-Pad Arriba y pulsar Botón Norte (Y / Triángulo)
+        if (panelSeleccionNiveles != null && panelSeleccionNiveles.activeSelf && Gamepad.current != null)
+        {
+            bool gatillosPulsados = Gamepad.current.leftTrigger.isPressed && Gamepad.current.rightTrigger.isPressed;
+            bool dpadArriba = Gamepad.current.dpad.up.isPressed;
+            bool botonNortePulsado = Gamepad.current.buttonNorth.wasPressedThisFrame;
+
+            if (gatillosPulsados && dpadArriba && botonNortePulsado && !trucoSesionActivo)
+            {
+                ActivarTrucoSesion();
+            }
+        }
+
+        // --- VOLVER ATRÁS CON BOTÓN ESTE (B / Círculo) O ESCAPE ---
         bool pulsarAtrasMando = Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame;
         bool pulsarAtrasTeclado = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
 
@@ -49,6 +67,13 @@ public class MainMenu : MonoBehaviour
         }
     }
 
+    private void ActivarTrucoSesion()
+    {
+        trucoSesionActivo = true;
+        ActualizarBotonesNiveles();
+        Debug.Log("¡Truco de sesión activado! Niveles desbloqueados temporalmente.");
+    }
+
     private void SeleccionarObjetoUI(GameObject boton)
     {
         if (EventSystem.current == null || boton == null) return;
@@ -60,6 +85,12 @@ public class MainMenu : MonoBehaviour
     public void ActualizarBotonesNiveles()
     {
         int nivelDesbloqueado = PlayerPrefs.GetInt("NivelDesbloqueado", 1);
+
+        // Sumamos 100 solo en memoria si el truco está activo en esta sesión
+        if (trucoSesionActivo)
+        {
+            nivelDesbloqueado += 100;
+        }
 
         for (int i = 0; i < botonesNiveles.Length; i++)
         {
@@ -117,6 +148,7 @@ public class MainMenu : MonoBehaviour
 
     public void ReiniciarProgreso()
     {
+        trucoSesionActivo = false;
         PlayerPrefs.DeleteKey("NivelDesbloqueado");
         PlayerPrefs.Save();
         ActualizarBotonesNiveles();

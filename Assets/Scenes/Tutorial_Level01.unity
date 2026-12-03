@@ -1892,6 +1892,7 @@ MonoBehaviour:
   gestorMinerales: {fileID: 145828036}
   textoAviso: {fileID: 1447474542}
   panelVictoria: {fileID: 927126007}
+  primerBotonVictoria: {fileID: 1494169535}
 --- !u!114 &314882164
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8017,6 +8018,10 @@ PrefabInstance:
       propertyPath: panelMuerte
       value: 
       objectReference: {fileID: 1115004433}
+    - target: {fileID: 6084065373112284536, guid: 59c3f01e54adca342ab225b7b038e53e, type: 3}
+      propertyPath: primerBotonMuerte
+      value: 
+      objectReference: {fileID: 1614010793}
     - target: {fileID: 8041912518792852983, guid: 59c3f01e54adca342ab225b7b038e53e, type: 3}
       propertyPath: dashSpeed
       value: 10

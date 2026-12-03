@@ -1,12 +1,16 @@
-
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems; // Necesario para dar foco al botón con mando
 
 [RequireComponent(typeof(PlayerHealth))]
 public class PlayerDeathUI : MonoBehaviour
 {
     [Header("Interfaz de muerte")]
     [SerializeField] private GameObject panelMuerte;
+
+    [Header("Navegación con Mando")]
+    [Tooltip("Primer botón que quedará seleccionado al morir (ej: Reintentar)")]
+    [SerializeField] private GameObject primerBotonMuerte;
 
     private PlayerHealth health;
 
@@ -39,6 +43,13 @@ public class PlayerDeathUI : MonoBehaviour
 
         panelMuerte.SetActive(true);
         Time.timeScale = 0f;
+
+        // Asignar foco al primer botón del panel de muerte
+        if (EventSystem.current != null && primerBotonMuerte != null)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+            EventSystem.current.SetSelectedGameObject(primerBotonMuerte);
+        }
 
         Debug.Log("Pantalla de muerte activada.");
     }

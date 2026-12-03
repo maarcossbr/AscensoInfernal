@@ -8689,6 +8689,10 @@ PrefabInstance:
       propertyPath: lava
       value: 
       objectReference: {fileID: 1331815580}
+    - target: {fileID: 4257308009791436051, guid: 59c3f01e54adca342ab225b7b038e53e, type: 3}
+      propertyPath: segundosSeguridad
+      value: 12
+      objectReference: {fileID: 0}
     - target: {fileID: 4295222014508210224, guid: 59c3f01e54adca342ab225b7b038e53e, type: 3}
       propertyPath: m_Name
       value: Player

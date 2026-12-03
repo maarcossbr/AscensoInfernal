@@ -2014,6 +2014,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bde9a1c706f785849b64abcfc06be769, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MetaNivel
+  numeroNivelActual: 2
   gestorMinerales: {fileID: 145828036}
   textoAviso: {fileID: 1447474542}
   panelVictoria: {fileID: 927126007}

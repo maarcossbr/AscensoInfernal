@@ -5828,9 +5828,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: LavaController, Assembly-CSharp
-        m_MethodName: Reintentar
+      - m_Target: {fileID: 314882163}
+        m_TargetAssemblyTypeName: MetaNivel, AscensoInfernal.Runtime
+        m_MethodName: ReiniciarNivel
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -9853,8 +9853,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: LavaController, Assembly-CSharp
+      - m_Target: {fileID: 314882163}
+        m_TargetAssemblyTypeName: MetaNivel, AscensoInfernal.Runtime
         m_MethodName: VolverAlMenu
         m_Mode: 1
         m_Arguments:

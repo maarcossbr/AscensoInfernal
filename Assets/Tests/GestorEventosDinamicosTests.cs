@@ -19,24 +19,31 @@ public class GestorEventosDinamicosTests
     private MeteoritoPool pool;
     private Meteorito prefab;
     private Camara camara;
+    private Camera unityCamera;
 
     [SetUp]
     public void SetUp()
     {
+        // Crear jugador
         jugadorObject = new GameObject("Player_Test");
 
+        // Crear camara
         camaraObject = new GameObject("Camara_Test");
+
         camara = camaraObject.AddComponent<Camara>();
 
-        Camera unityCamera = camaraObject.AddComponent<Camera>();
+        // Camara ya se anade automaticamente mediante RequireComponent
+        unityCamera = camaraObject.GetComponent<Camera>();
         unityCamera.orthographic = true;
         unityCamera.orthographicSize = 5f;
 
+        // Crear prefab del meteorito
         prefabObject = new GameObject("Meteorito_Prefab_Test");
         prefabObject.AddComponent<Rigidbody2D>();
         prefab = prefabObject.AddComponent<Meteorito>();
         prefabObject.SetActive(false);
 
+        // Crear pool
         poolObject = new GameObject("Pool_Test");
         poolObject.SetActive(false);
 
@@ -53,6 +60,7 @@ public class GestorEventosDinamicosTests
 
         poolObject.SetActive(true);
 
+        // Crear generador
         generadorObject = new GameObject("Generador_Test");
         generador = generadorObject.AddComponent<GeneradorMeteoritos>();
 
@@ -60,6 +68,7 @@ public class GestorEventosDinamicosTests
         SetPrivateField(generador, "jugador", jugadorObject.transform);
         SetPrivateField(generador, "camara", unityCamera);
 
+        // Crear gestor
         gestor = CrearGestor();
 
         SetPrivateField(gestor, "retrasoMeteoritos", 1f);
@@ -96,6 +105,10 @@ public class GestorEventosDinamicosTests
         if (camaraObject != null)
             UnityEngine.Object.DestroyImmediate(camaraObject);
     }
+
+    // --------------------------------------------------
+    // CREACION Y CONFIGURACION
+    // --------------------------------------------------
 
     private GestorEventosDinamicos CrearGestor()
     {
@@ -135,7 +148,10 @@ public class GestorEventosDinamicosTests
                 BindingFlags.NonPublic
             );
 
-        Assert.IsNotNull(tipoConfiguracion);
+        Assert.IsNotNull(
+            tipoConfiguracion,
+            "No se ha encontrado ConfiguracionOleada."
+        );
 
         Array configuraciones = Array.CreateInstance(
             tipoConfiguracion,
@@ -165,7 +181,11 @@ public class GestorEventosDinamicosTests
             configuraciones.SetValue(configuracion, i);
         }
 
-        SetPrivateField(objetivo, "oleadas", configuraciones);
+        SetPrivateField(
+            objetivo,
+            "oleadas",
+            configuraciones
+        );
     }
 
     private void SetPrivateField(
@@ -215,13 +235,12 @@ public class GestorEventosDinamicosTests
         method.Invoke(objetivo, null);
     }
 
+    // --------------------------------------------------
+    // CONTROL DE CORRUTINAS Y OLEADAS
+    // --------------------------------------------------
+
     private void ExpectWaveStart(int number)
     {
-        LogAssert.Expect(
-            LogType.Log,
-            "TERREMOTO ACTIVADO"
-        );
-
         LogAssert.Expect(
             LogType.Log,
             "GestorEventosDinamicos: Oleada "
@@ -270,9 +289,22 @@ public class GestorEventosDinamicosTests
         if (rutina != null)
             generador.StopCoroutine(rutina);
 
-        SetPrivateField(generador, "rutinaOleada", null);
-        SetPrivateField(generador, "oleadaEnCurso", false);
+        SetPrivateField(
+            generador,
+            "rutinaOleada",
+            null
+        );
+
+        SetPrivateField(
+            generador,
+            "oleadaEnCurso",
+            false
+        );
     }
+
+    // --------------------------------------------------
+    // PRUEBAS DE ACTIVACION
+    // --------------------------------------------------
 
     [Test]
     public void Update_BelowFirstThreshold_DoesNotStartWave()
@@ -294,6 +326,27 @@ public class GestorEventosDinamicosTests
     }
 
     [Test]
+    public void Update_AtFirstThreshold_StartsFirstWave()
+    {
+        jugadorObject.transform.position =
+            new Vector3(0f, 10f, 0f);
+
+        ExpectWaveStart(1);
+
+        InvokeUpdate(gestor);
+
+        Assert.AreEqual(
+            0,
+            GetPrivateField<int>(
+                gestor,
+                "indiceOleadaEnCurso"
+            )
+        );
+
+        Assert.IsTrue(generador.OleadaEnCurso);
+    }
+
+    [Test]
     public void Update_SelectsHighestReachedWave()
     {
         jugadorObject.transform.position =
@@ -301,6 +354,111 @@ public class GestorEventosDinamicosTests
 
         ExpectWaveStart(2);
 
+        InvokeUpdate(gestor);
+
+        Assert.AreEqual(
+            1,
+            GetPrivateField<int>(
+                gestor,
+                "indiceOleadaEnCurso"
+            )
+        );
+
+        Assert.IsTrue(generador.OleadaEnCurso);
+    }
+
+    [Test]
+    public void Update_AtThirdThreshold_StartsThirdWave()
+    {
+        jugadorObject.transform.position =
+            new Vector3(0f, 60f, 0f);
+
+        ExpectWaveStart(3);
+
+        InvokeUpdate(gestor);
+
+        Assert.AreEqual(
+            2,
+            GetPrivateField<int>(
+                gestor,
+                "indiceOleadaEnCurso"
+            )
+        );
+
+        Assert.IsTrue(generador.OleadaEnCurso);
+    }
+
+    [Test]
+    public void Update_AdaptsToDifferentNumberOfWaves()
+    {
+        ConfigurarOleadas(
+            gestor,
+            10f,
+            20f,
+            30f,
+            40f,
+            50f
+        );
+
+        jugadorObject.transform.position =
+            new Vector3(0f, 45f, 0f);
+
+        ExpectWaveStart(4);
+
+        InvokeUpdate(gestor);
+
+        Assert.AreEqual(
+            3,
+            GetPrivateField<int>(
+                gestor,
+                "indiceOleadaEnCurso"
+            )
+        );
+    }
+
+    // --------------------------------------------------
+    // PRUEBAS DE SACUDIDA DE CAMARA
+    // --------------------------------------------------
+
+    [Test]
+    public void Update_TriggersCameraShakeWhenWaveStarts()
+    {
+        jugadorObject.transform.position =
+            new Vector3(0f, 10f, 0f);
+
+        ExpectWaveStart(1);
+
+        InvokeUpdate(gestor);
+
+        float tiempoSacudida = GetPrivateField<float>(
+            camara,
+            "tiempoRestanteSacudida"
+        );
+
+        Assert.Greater(
+            tiempoSacudida,
+            0f,
+            "La camara deberia iniciar la sacudida."
+        );
+    }
+
+    // --------------------------------------------------
+    // PRUEBAS DE FINALIZACION
+    // --------------------------------------------------
+
+    [Test]
+    public void Update_WaitsForCurrentWaveToFinish()
+    {
+        jugadorObject.transform.position =
+            new Vector3(0f, 45f, 0f);
+
+        ExpectWaveStart(2);
+
+        InvokeUpdate(gestor);
+
+        Assert.IsTrue(generador.OleadaEnCurso);
+
+        // Ejecutamos Update otra vez mientras sigue activa.
         InvokeUpdate(gestor);
 
         Assert.AreEqual(
@@ -341,7 +499,6 @@ public class GestorEventosDinamicosTests
         );
 
         // Seguimos en el mismo tramo.
-        // La oleada no debe repetirse.
         InvokeUpdate(gestor);
 
         Assert.IsFalse(generador.OleadaEnCurso);
@@ -380,10 +537,13 @@ public class GestorEventosDinamicosTests
         );
     }
 
+    // --------------------------------------------------
+    // PRUEBAS DE REINICIO Y CHECKPOINT
+    // --------------------------------------------------
+
     [Test]
     public void NewManager_ReactivatesWaveAtCheckpointHeight()
     {
-        // Simulamos que el jugador estaba en la segunda zona.
         jugadorObject.transform.position =
             new Vector3(0f, 45f, 0f);
 
@@ -401,7 +561,7 @@ public class GestorEventosDinamicosTests
 
         Assert.IsFalse(generador.OleadaEnCurso);
 
-        // Simulamos la recarga de la escena.
+        // Simular la recarga de la escena.
         UnityEngine.Object.DestroyImmediate(gestorObject);
         gestorObject = null;
 
@@ -436,37 +596,18 @@ public class GestorEventosDinamicosTests
         Assert.IsTrue(generador.OleadaEnCurso);
     }
 
-    [Test]
-    public void Update_AdaptsToDifferentNumberOfWaves()
-    {
-        ConfigurarOleadas(
-            gestor,
-            10f,
-            20f,
-            30f,
-            40f,
-            50f
-        );
-
-        jugadorObject.transform.position =
-            new Vector3(0f, 45f, 0f);
-
-        ExpectWaveStart(4);
-        InvokeUpdate(gestor);
-
-        Assert.AreEqual(
-            3,
-            GetPrivateField<int>(
-                gestor,
-                "indiceOleadaEnCurso"
-            )
-        );
-    }
+    // --------------------------------------------------
+    // PRUEBAS DE REFERENCIAS
+    // --------------------------------------------------
 
     [Test]
     public void Update_MissingPlayerOrGenerator_DoesNothing()
     {
-        SetPrivateField(gestor, "jugador", null);
+        SetPrivateField(
+            gestor,
+            "jugador",
+            null
+        );
 
         Assert.DoesNotThrow(
             () => InvokeUpdate(gestor)

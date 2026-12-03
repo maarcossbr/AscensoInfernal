@@ -14,20 +14,17 @@ public class CheckpointTests
     private PlayerCheckpoint playerCheckpoint;
     private Collider2D playerCollider;
 
-    
     [SetUp]
     public void SetUp()
     {
         // Crear el objeto del checkpoint
         checkpointObject = new GameObject("Checkpoint_Test");
 
-        // Anadir primero el collider
         BoxCollider2D checkpointCollider =
             checkpointObject.AddComponent<BoxCollider2D>();
 
         checkpointCollider.isTrigger = true;
 
-        // Anadir el componente Checkpoint
         checkpoint = checkpointObject.AddComponent<Checkpoint>();
 
         // Crear el punto de reaparicion
@@ -39,21 +36,30 @@ public class CheckpointTests
 
         playerCollider = playerObject.AddComponent<BoxCollider2D>();
 
-        // Anadir los componentes del jugador
+        // Anadir los componentes necesarios del jugador
         playerObject.AddComponent<PlayerHealth>();
+        playerObject.AddComponent<PlayerMovement>();
 
         playerCheckpoint =
             playerObject.AddComponent<PlayerCheckpoint>();
     }
 
-
     [TearDown]
     public void TearDown()
     {
-        Object.DestroyImmediate(checkpointObject);
-        Object.DestroyImmediate(playerObject);
-        Object.DestroyImmediate(respawnObject);
+        if (checkpointObject != null)
+            Object.DestroyImmediate(checkpointObject);
+
+        if (playerObject != null)
+            Object.DestroyImmediate(playerObject);
+
+        if (respawnObject != null)
+            Object.DestroyImmediate(respawnObject);
     }
+
+    // --------------------------------------------------
+    // METODOS AUXILIARES
+    // --------------------------------------------------
 
     private void AsignarRespawnPoint(Transform posicion)
     {
@@ -97,6 +103,10 @@ public class CheckpointTests
             "Checkpoint activado con 3 corazones. Lava guardada: False"
         );
     }
+
+    // --------------------------------------------------
+    // TESTS DE ACTIVACION
+    // --------------------------------------------------
 
     [Test]
     public void OnTriggerEnter2D_PlayerEnters_ActivatesCheckpoint()
@@ -144,6 +154,40 @@ public class CheckpointTests
             playerCheckpoint.LastCheckpointPosition
         );
     }
+
+    [Test]
+    public void OnTriggerEnter2D_PlayerEnters_UsesRespawnPointInsteadOfCheckpointPosition()
+    {
+        Vector3 posicionCheckpoint =
+            new Vector3(50f, 60f, 0f);
+
+        Vector3 posicionRespawn =
+            new Vector3(10f, 25f, 0f);
+
+        checkpointObject.transform.position = posicionCheckpoint;
+        respawnObject.transform.position = posicionRespawn;
+
+        AsignarRespawnPoint(respawnObject.transform);
+
+        EsperarActivacionSinLava();
+
+        SimularEntrada();
+
+        Assert.AreEqual(
+            posicionRespawn,
+            playerCheckpoint.LastCheckpointPosition,
+            "Debe utilizarse la posicion del punto de reaparicion."
+        );
+
+        Assert.AreNotEqual(
+            posicionCheckpoint,
+            playerCheckpoint.LastCheckpointPosition
+        );
+    }
+
+    // --------------------------------------------------
+    // TESTS DE OBJETOS QUE NO DEBEN ACTIVAR EL CHECKPOINT
+    // --------------------------------------------------
 
     [Test]
     public void OnTriggerEnter2D_NonPlayerObject_DoesNotActivateCheckpoint()
@@ -211,6 +255,45 @@ public class CheckpointTests
         finally
         {
             Object.DestroyImmediate(playerWithoutCheckpoint);
+        }
+    }
+
+    [Test]
+    public void OnTriggerEnter2D_NonPlayerWithPlayerComponents_DoesNotActivateCheckpoint()
+    {
+        GameObject otherObject =
+            new GameObject("NonPlayerWithComponents_Test");
+
+        try
+        {
+            // Tiene componentes de jugador, pero no tiene el tag Player.
+            otherObject.AddComponent<PlayerHealth>();
+            otherObject.AddComponent<PlayerMovement>();
+            otherObject.AddComponent<PlayerCheckpoint>();
+
+            Collider2D otherCollider =
+                otherObject.AddComponent<BoxCollider2D>();
+
+            MethodInfo method = typeof(Checkpoint).GetMethod(
+                "OnTriggerEnter2D",
+                BindingFlags.NonPublic | BindingFlags.Instance
+            );
+
+            Assert.IsNotNull(method);
+
+            method.Invoke(
+                checkpoint,
+                new object[] { otherCollider }
+            );
+
+            Assert.IsFalse(
+                playerCheckpoint.HasCheckpoint,
+                "Un objeto sin el tag Player no debe activar el checkpoint."
+            );
+        }
+        finally
+        {
+            Object.DestroyImmediate(otherObject);
         }
     }
 }

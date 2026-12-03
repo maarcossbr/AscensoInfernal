@@ -36,12 +36,17 @@ public class LavaControllerTests
     [TearDown]
     public void TearDown()
     {
-        Object.DestroyImmediate(lavaObject);
-        Object.DestroyImmediate(playerObject);
-        Object.DestroyImmediate(otherObject);
+        if (lavaObject != null)
+            Object.DestroyImmediate(lavaObject);
+
+        if (playerObject != null)
+            Object.DestroyImmediate(playerObject);
+
+        if (otherObject != null)
+            Object.DestroyImmediate(otherObject);
     }
 
-    // Permite ejecutar metodos privados de LavaController.
+    // Permite ejecutar metodos privados de LavaController
     private void InvokePrivateMethod(string methodName, params object[] parameters)
     {
         MethodInfo method = typeof(LavaController).GetMethod(
@@ -69,10 +74,21 @@ public class LavaControllerTests
     }
 
     [Test]
+    public void Start_UsesConfiguredBaseSpeed()
+    {
+        lava.baseSpeed = 1.5f;
+
+        InvokePrivateMethod("Start");
+
+        Assert.AreEqual(1.5f, lava.currentSpeed);
+    }
+
+    [Test]
     public void FixedUpdate_IncreasesCurrentSpeed()
     {
         lava.acceleration = 0.5f;
         lava.currentSpeed = 2f;
+        lava.maxSpeed = 5f;
 
         InvokePrivateMethod("FixedUpdate");
 
@@ -81,6 +97,38 @@ public class LavaControllerTests
 
         Assert.AreEqual(
             expectedSpeed,
+            lava.currentSpeed,
+            0.0001f
+        );
+    }
+
+    [Test]
+    public void FixedUpdate_WithZeroAcceleration_KeepsCurrentSpeed()
+    {
+        lava.acceleration = 0f;
+        lava.currentSpeed = 3f;
+        lava.maxSpeed = 5f;
+
+        InvokePrivateMethod("FixedUpdate");
+
+        Assert.AreEqual(
+            3f,
+            lava.currentSpeed,
+            0.0001f
+        );
+    }
+
+    [Test]
+    public void FixedUpdate_DoesNotExceedMaxSpeed()
+    {
+        lava.acceleration = 1f;
+        lava.currentSpeed = 1.99f;
+        lava.maxSpeed = 2f;
+
+        InvokePrivateMethod("FixedUpdate");
+
+        Assert.AreEqual(
+            2f,
             lava.currentSpeed,
             0.0001f
         );
@@ -138,6 +186,29 @@ public class LavaControllerTests
         );
 
         // Segunda colision
+        InvokePrivateMethod(
+            "OnTriggerEnter2D",
+            playerCollider
+        );
+
+        Assert.IsTrue(health.IsDead);
+        Assert.AreEqual(0, health.CurrentHealth);
+        Assert.AreEqual(1, deathEvents);
+    }
+
+    [Test]
+    public void OnTriggerEnter2D_PlayerAlreadyDead_DoesNotRepeatDeath()
+    {
+        int deathEvents = 0;
+
+        health.Died += () => deathEvents++;
+
+        // Matar al jugador antes de la colision
+        health.KillInstantly();
+
+        Collider2D playerCollider =
+            playerObject.GetComponent<Collider2D>();
+
         InvokePrivateMethod(
             "OnTriggerEnter2D",
             playerCollider

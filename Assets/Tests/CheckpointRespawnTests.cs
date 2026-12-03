@@ -30,6 +30,11 @@ public class CheckpointRespawnTests
 
         rb = playerObject.AddComponent<Rigidbody2D>();
         health = playerObject.AddComponent<PlayerHealth>();
+
+        // Anadir el componente de movimiento y habilidades
+        // necesario para activar un checkpoint.
+        playerObject.AddComponent<PlayerMovement>();
+
         playerCheckpoint = playerObject.AddComponent<PlayerCheckpoint>();
         playerObject.AddComponent<CheckpointRespawn>();
 

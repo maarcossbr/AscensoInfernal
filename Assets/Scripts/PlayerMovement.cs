@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -21,27 +22,32 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Deteccion del suelo")]
     [SerializeField] private Transform groundCheck;
-    [SerializeField]
-    private Vector2 groundCheckSize = new Vector2(0.65f, 0.12f);
+    [SerializeField] private Vector2 groundCheckSize =
+        new Vector2(0.65f, 0.12f);
     [SerializeField] private LayerMask groundLayer;
 
     [Header("Deteccion de paredes")]
     [SerializeField] private Transform wallCheckLeft;
     [SerializeField] private Transform wallCheckRight;
-
-    [SerializeField]
-    private Vector2 wallCheckSize =
-    new Vector2(0.15f, 0.8f);
-
+    [SerializeField] private Vector2 wallCheckSize =
+        new Vector2(0.15f, 0.8f);
     [SerializeField] private LayerMask wallLayer;
 
     [Header("Wall Jump")]
+    [SerializeField] private bool wallJumpDisponible = false;
     [SerializeField] private float wallJumpVerticalForce = 12f;
     [SerializeField] private float wallJumpHorizontalForce = 8f;
     [SerializeField] private float wallJumpLockDuration = 0.15f;
 
+    public bool WallJumpDisponible => wallJumpDisponible;
+
     private float wallJumpLockTimer;
     private bool isWallJumping;
+
+    [SerializeField] private bool wallJumpAutomatico;
+    private bool wallJumpAutomaticoConsumido;
+
+    public bool WallJumpAutomatico => wallJumpAutomatico;
 
     [Header("Tolerancia del salto")]
     [SerializeField] private float coyoteTime = 0.12f;
@@ -49,6 +55,7 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Doble salto")]
     [SerializeField] private int maxJumps = 2;
+
     public bool TieneDobleSalto => maxJumps >= 2;
 
     [Header("Dash")]
@@ -74,7 +81,7 @@ public class PlayerMovement : MonoBehaviour
     private bool jumpReleased;
     private bool jumpCutApplied;
 
-    // Indica si el jugador esta tocando una pared.
+    // Deteccion de paredes.
     private bool isTouchingWallLeft;
     private bool isTouchingWallRight;
 
@@ -99,6 +106,9 @@ public class PlayerMovement : MonoBehaviour
 
         maxJumps = Mathf.Max(1, maxJumps);
         airJumpsRemaining = maxJumps - 1;
+
+        wallJumpAutomatico =
+            PlayerPrefs.GetInt("WallJumpAutomatico", 0) == 1;
     }
 
     private void Start()
@@ -122,7 +132,6 @@ public class PlayerMovement : MonoBehaviour
         CheckGround();
         CheckWalls();
 
-        // Actualizar el tiempo de espera entre dashes.
         if (dashCooldownTimer > 0f)
         {
             dashCooldownTimer -= Time.deltaTime;
@@ -139,7 +148,6 @@ public class PlayerMovement : MonoBehaviour
         if (teclado == null && mando == null)
             return;
 
-        // TECLADO
         if (teclado != null)
         {
             if (teclado.aKey.isPressed ||
@@ -155,29 +163,27 @@ public class PlayerMovement : MonoBehaviour
             }
         }
 
-        // MANDO
         if (mando != null)
         {
-            // lectura stick izq
             float stick = mando.leftStick.x.ReadValue();
 
-            // IMPORTANTE
-            // ¡¡¡¡¡ Para pruebas quitar en realeases !!!!!
+            // Para pruebas.
             if (mando.buttonNorth.isPressed &&
-               mando.dpad.up.isPressed) Start();
+                mando.dpad.up.isPressed)
+                Start();
 
-            // lectura d-pad
-            if (mando.dpad.left.isPressed) stick = -1f;
-            if (mando.dpad.right.isPressed) stick = 1f;
+            if (mando.dpad.left.isPressed)
+                stick = -1f;
 
-            if (Mathf.Abs(stick) > 0.2f) // Zona muerta (deadzone) básica
+            if (mando.dpad.right.isPressed)
+                stick = 1f;
+
+            if (Mathf.Abs(stick) > 0.2f)
             {
                 horizontalInput = stick;
             }
         }
 
-
-        // Guardar la ultima direccion de movimiento.
         if (horizontalInput != 0f)
         {
             lastDirection = Mathf.Sign(horizontalInput);
@@ -191,12 +197,13 @@ public class PlayerMovement : MonoBehaviour
 
         bool jumpPressedFrame = false;
         bool jumpRealeasedFrame = false;
-        // Detectar cuando pulsamos ESP o el boton 'sur' del mando.
+
         if (teclado != null &&
             teclado.spaceKey.wasPressedThisFrame)
         {
             jumpPressedFrame = true;
         }
+
         if (mando != null &&
             mando.buttonSouth.wasPressedThisFrame)
         {
@@ -215,19 +222,20 @@ public class PlayerMovement : MonoBehaviour
             );
         }
 
-        // Detectar cuando soltamos ESP o boton 'sur' del mando.
         if (teclado != null &&
             teclado.spaceKey.wasReleasedThisFrame)
         {
             jumpRealeasedFrame = true;
         }
+
         if (mando != null &&
             mando.buttonSouth.wasReleasedThisFrame)
         {
             jumpRealeasedFrame = true;
         }
 
-        if (jumpRealeasedFrame) jumpReleased = true;
+        if (jumpRealeasedFrame)
+            jumpReleased = true;
     }
 
     private void ReadDashInput()
@@ -243,15 +251,16 @@ public class PlayerMovement : MonoBehaviour
         {
             dashPressed = true;
         }
+
         if (mando != null &&
-            (mando.buttonWest.wasPressedThisFrame))
+            mando.buttonWest.wasPressedThisFrame)
         {
             dashPressed = true;
         }
 
-        if (dashPressed) dashRequested = true;
+        if (dashPressed)
+            dashRequested = true;
     }
-
 
     private void CheckGround()
     {
@@ -288,8 +297,6 @@ public class PlayerMovement : MonoBehaviour
         isGrounded = touchingGround &&
             rb.linearVelocity.y - velocidadVerticalSuelo <= 0.01f;
 
-        // Recuperar saltos y dash al aterrizar.
-        // No recuperar durante un dash.
         if (isGrounded && !isDashing)
         {
             hasUsedFirstJump = false;
@@ -309,7 +316,6 @@ public class PlayerMovement : MonoBehaviour
 
     private void CheckWalls()
     {
-        // Comprobar si hay una pared a la izquierda.
         isTouchingWallLeft = wallCheckLeft != null &&
             Physics2D.OverlapBox(
                 wallCheckLeft.position,
@@ -318,7 +324,6 @@ public class PlayerMovement : MonoBehaviour
                 wallLayer
             ) != null;
 
-        // Comprobar si hay una pared a la derecha.
         isTouchingWallRight = wallCheckRight != null &&
             Physics2D.OverlapBox(
                 wallCheckRight.position,
@@ -326,12 +331,20 @@ public class PlayerMovement : MonoBehaviour
                 0f,
                 wallLayer
             ) != null;
+
+        if (!isTouchingWallLeft && !isTouchingWallRight)
+        {
+            wallJumpAutomaticoConsumido = false;
+        }
+
+        if (isGrounded)
+        {
+            wallJumpAutomaticoConsumido = false;
+        }
     }
 
     private void FixedUpdate()
     {
-        // Si estamos haciendo dash, tiene prioridad sobre
-        // el movimiento y las fisicas normales.
         if (isDashing)
         {
             UpdateDash();
@@ -339,7 +352,6 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        // Procesar una solicitud de dash.
         if (dashRequested)
         {
             TryStartDash();
@@ -356,15 +368,16 @@ public class PlayerMovement : MonoBehaviour
 
     private bool TryWallJump()
     {
-        // No podemos hacer Wall Jump estando en el suelo.
+        // Comprobar si el nivel permite Wall Jump.
+        if (!wallJumpDisponible)
+            return false;
+
         if (isGrounded)
             return false;
 
-        // Comprobamos si estamos tocando alguna pared.
         if (!isTouchingWallLeft && !isTouchingWallRight)
             return false;
 
-        // Determinamos hacia dónde debemos impulsarnos.
         float direction = 0f;
 
         if (isTouchingWallLeft)
@@ -372,17 +385,14 @@ public class PlayerMovement : MonoBehaviour
         else if (isTouchingWallRight)
             direction = -1f;
 
-        // Aplicamos el impulso vertical y horizontal.
         rb.linearVelocity = new Vector2(
             direction * wallJumpHorizontalForce,
             wallJumpVerticalForce
         );
 
-        // Activamos el bloqueo temporal del movimiento horizontal.
         isWallJumping = true;
         wallJumpLockTimer = wallJumpLockDuration;
 
-        // Actualizamos la última dirección del jugador.
         lastDirection = direction;
 
         return true;
@@ -394,7 +404,6 @@ public class PlayerMovement : MonoBehaviour
 
     private void MoveHorizontally()
     {
-        // Durante el Wall Jump bloqueamos el control horizontal.
         if (wallJumpLockTimer > 0f)
         {
             wallJumpLockTimer -= Time.fixedDeltaTime;
@@ -402,7 +411,6 @@ public class PlayerMovement : MonoBehaviour
         }
 
         isWallJumping = false;
-
 
         Collider2D suelo = groundCheck != null
             ? Physics2D.OverlapBox(
@@ -413,7 +421,6 @@ public class PlayerMovement : MonoBehaviour
             )
             : null;
 
-        // Velocidad heredada de las plataformas moviles.
         float velocidadPlataforma = 0f;
 
         if (suelo != null)
@@ -456,7 +463,7 @@ public class PlayerMovement : MonoBehaviour
     }
 
     // ------------------------------------------------
-    // DOBLE SALTO
+    // SALTO Y DOBLE SALTO
     // ------------------------------------------------
 
     private void HandleJump()
@@ -467,6 +474,24 @@ public class PlayerMovement : MonoBehaviour
             jumpReleased = false;
             return;
         }
+
+        // Wall Jump automatico al tocar una pared.
+        if (wallJumpDisponible &&
+            wallJumpAutomatico &&
+            !wallJumpAutomaticoConsumido &&
+            !isGrounded &&
+            (isTouchingWallLeft || isTouchingWallRight))
+        {
+            if (TryWallJump())
+            {
+                wallJumpAutomaticoConsumido = true;
+                jumpBufferCounter = 0f;
+                jumpReleased = false;
+                jumpCutApplied = false;
+                return;
+            }
+        }
+
         if (jumpBufferCounter > 0f)
         {
             // Primero intentamos realizar un Wall Jump.
@@ -475,9 +500,9 @@ public class PlayerMovement : MonoBehaviour
                 jumpBufferCounter = 0f;
                 jumpReleased = false;
                 jumpCutApplied = false;
-
                 return;
             }
+
             bool canFirstJump =
                 !hasUsedFirstJump && coyoteCounter > 0f;
 
@@ -531,49 +556,38 @@ public class PlayerMovement : MonoBehaviour
     // DASH
     // ------------------------------------------------
 
-    
     private void TryStartDash()
     {
-        // No permitir el dash si la habilidad no esta configurada.
         if (dashSpeed <= 0f || dashDuration <= 0f)
             return;
 
-        // Comprobar que podemos realizar otro dash.
         if (!canDash || dashCooldownTimer > 0f)
             return;
 
-        // Establecer la direccion del dash.
         dashDirection = lastDirection;
 
-        // Activar el dash.
         isDashing = true;
         canDash = false;
 
-        // Iniciar el temporizador.
         dashTimer = dashDuration;
 
-        // Desactivar temporalmente la gravedad.
         rb.gravityScale = 0f;
 
-        // Anular la velocidad vertical.
         rb.linearVelocity = new Vector2(
             dashDirection * dashSpeed,
             0f
         );
     }
 
-
     private void UpdateDash()
     {
         dashTimer -= Time.fixedDeltaTime;
 
-        // Mantener la velocidad durante el dash.
         rb.linearVelocity = new Vector2(
             dashDirection * dashSpeed,
             0f
         );
 
-        // Finalizar cuando se agote la duracion.
         if (dashTimer <= 0f)
         {
             StopDash();
@@ -584,10 +598,8 @@ public class PlayerMovement : MonoBehaviour
     {
         isDashing = false;
 
-        // Restaurar la gravedad.
         rb.gravityScale = gravityScale;
 
-        // Iniciar el tiempo de recuperacion.
         dashCooldownTimer = dashCooldown;
     }
 
@@ -612,7 +624,7 @@ public class PlayerMovement : MonoBehaviour
     }
 
     // ------------------------------------------------
-    // VISUALIZACION DEL DETECTOR DE SUELO
+    // VISUALIZACION DE DETECTORES
     // ------------------------------------------------
 
     private void OnDrawGizmosSelected()
@@ -620,7 +632,6 @@ public class PlayerMovement : MonoBehaviour
         if (groundCheck == null)
             return;
 
-        // Detector del suelo.
         Gizmos.color = Color.yellow;
 
         Gizmos.DrawWireCube(
@@ -628,10 +639,10 @@ public class PlayerMovement : MonoBehaviour
             groundCheckSize
         );
 
-        // Detector de la pared izquierda.
         if (wallCheckLeft != null)
         {
-            Gizmos.color = isTouchingWallLeft ? Color.red : Color.green;
+            Gizmos.color =
+                isTouchingWallLeft ? Color.red : Color.green;
 
             Gizmos.DrawWireCube(
                 wallCheckLeft.position,
@@ -639,10 +650,10 @@ public class PlayerMovement : MonoBehaviour
             );
         }
 
-        // Detector de la pared derecha.
         if (wallCheckRight != null)
         {
-            Gizmos.color = isTouchingWallRight ? Color.red : Color.cyan;
+            Gizmos.color =
+                isTouchingWallRight ? Color.red : Color.cyan;
 
             Gizmos.DrawWireCube(
                 wallCheckRight.position,
@@ -650,16 +661,24 @@ public class PlayerMovement : MonoBehaviour
             );
         }
     }
-    // Desbloquear el doble salto al recoger el spray
+
+    // ------------------------------------------------
+    // HABILIDADES
+    // ------------------------------------------------
+
     public void DesbloquearDobleSalto()
     {
         maxJumps = 2;
         airJumpsRemaining = maxJumps - 1;
     }
+
     public bool TieneDash => dashSpeed > 0f;
-    public void DesbloquearDash(){
+
+    public void DesbloquearDash()
+    {
         dashSpeed = 10f;
     }
+
     public void BloquearSaltoTemporal(float duracion = 3f)
     {
         if (tiempoSaltoBloqueado != null)
@@ -667,14 +686,42 @@ public class PlayerMovement : MonoBehaviour
             StopCoroutine(tiempoSaltoBloqueado);
         }
 
-        tiempoSaltoBloqueado = StartCoroutine(RutinaBloqueoSalto(duracion));
+        tiempoSaltoBloqueado =
+            StartCoroutine(RutinaBloqueoSalto(duracion));
     }
 
-    private System.Collections.IEnumerator RutinaBloqueoSalto(float duracion)
+    private System.Collections.IEnumerator RutinaBloqueoSalto(
+        float duracion)
     {
         saltoBloqueado = true;
+
         yield return new WaitForSeconds(duracion);
+
         saltoBloqueado = false;
         tiempoSaltoBloqueado = null;
+    }
+
+    // ------------------------------------------------
+    // CONFIGURACION DE ACCESIBILIDAD
+    // ------------------------------------------------
+
+    public void ConfigurarWallJumpAutomatico(bool activar)
+    {
+        if (!wallJumpDisponible)
+            return;
+
+        wallJumpAutomatico = activar;
+
+        PlayerPrefs.SetInt(
+            "WallJumpAutomatico",
+            activar ? 1 : 0
+        );
+
+        PlayerPrefs.Save();
+
+        if (!activar)
+        {
+            wallJumpAutomaticoConsumido = false;
+        }
     }
 }
